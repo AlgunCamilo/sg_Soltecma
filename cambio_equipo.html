@@ -1,0 +1,275 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-3" style="max-width:900px;">
+
+    <!-- ENCABEZADO -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">
+            <i class="fas fa-exchange-alt me-2 text-warning"></i>
+            Cambio de Equipo — Orden #{{ alq.id }}
+        </h4>
+        <a href="/alquiler" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Volver
+        </a>
+    </div>
+
+    <!-- INFO ORDEN ACTUAL -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-dark text-white py-2">
+            <small class="text-white-50">Cliente:</small>
+            <strong class="ms-2">{{ alq.empresa_cliente }}</strong>
+            <span class="ms-3 badge rounded-pill badge-estado-{{ alq.estado }}">{{ alq.estado }}</span>
+            <span class="ms-2 text-white-50 small">| Salida: {{ alq.fecha_salida or '—' }}</span>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="p-3 border rounded bg-light">
+                        <span class="small text-muted fw-bold text-uppercase">
+                            <i class="fas fa-plug me-1 text-warning"></i>Fuente Actual
+                        </span><br>
+                        {% if alq.serial_e %}
+                        <strong>{{ alq.marca_e }} {{ alq.modelo_e }}</strong><br>
+                        <code class="text-danger">{{ alq.serial_e }}</code>
+                        {% else %}
+                        <span class="text-muted fst-italic">Sin fuente asignada</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-3 border rounded bg-light">
+                        <span class="small text-muted fw-bold text-uppercase">
+                            <i class="fas fa-microchip me-1 text-info"></i>Alimentador Actual
+                        </span><br>
+                        {% if alq.serial_a %}
+                        <strong>{{ alq.marca_a }} {{ alq.modelo_a }}</strong><br>
+                        <code class="text-primary">{{ alq.serial_a }}</code>
+                        {% else %}
+                        <span class="text-muted fst-italic">Sin alimentador asignado</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FORMULARIO DE CAMBIO -->
+    <div class="card border-0 shadow mb-4">
+        <div class="card-header bg-warning text-dark py-2">
+            <h5 class="mb-0 fw-bold"><i class="fas fa-exchange-alt me-2"></i>Registrar Cambio de Equipo</h5>
+        </div>
+        <div class="card-body">
+            <!--
+                IMPORTANTE: usamos UN solo campo oculto 'inv_entra_id' que se
+                actualiza por JavaScript según el select visible. Así no hay
+                nombres duplicados ni conflicto con 'required'.
+            -->
+            <form action="/alquiler/{{ alq.id }}/cambio" method="POST" id="formCambio"
+                  onsubmit="return prepararEnvio()">
+
+                <input type="hidden" name="inv_entra_id" id="inv_entra_id_hidden">
+
+                <!-- Tipo de cambio -->
+                <div class="mb-3">
+                    <label class="fw-bold mb-2">¿Qué equipo se cambia?</label>
+                    <div class="d-flex gap-4">
+                        {% if alq.serial_e %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="tipo_cambio"
+                                id="tc_fuente" value="fuente" onchange="mostrarOpcionesCambio()" checked>
+                            <label class="form-check-label fw-bold" for="tc_fuente">
+                                <span class="badge bg-warning text-dark"><i class="fas fa-plug me-1"></i>Fuente</span>
+                                <small class="text-muted ms-1">Sale: <code>{{ alq.serial_e }}</code></small>
+                            </label>
+                        </div>
+                        {% endif %}
+                        {% if alq.serial_a %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="tipo_cambio"
+                                id="tc_alim" value="alimentador" onchange="mostrarOpcionesCambio()"
+                                {% if not alq.serial_e %}checked{% endif %}>
+                            <label class="form-check-label fw-bold" for="tc_alim">
+                                <span class="badge bg-info text-dark"><i class="fas fa-microchip me-1"></i>Alimentador</span>
+                                <small class="text-muted ms-1">Sale: <code>{{ alq.serial_a }}</code></small>
+                            </label>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Selector de FUENTE disponible -->
+                <div id="seccion_fuente" class="mb-3">
+                    <label class="fw-bold">Fuente de reemplazo disponible en inventario:</label>
+                    {% if fuentes_disp %}
+                    <select id="sel_fuente" class="form-select" onchange="sincronizarHidden()">
+                        <option value="">— Selecciona una fuente disponible —</option>
+                        {% for f in fuentes_disp %}
+                        <option value="{{ f.id }}">
+                            {{ f.marca_e }} {{ f.modelo_e or '' }} — S/N: {{ f.serial_e }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    {% else %}
+                    <div class="alert alert-warning py-2 mb-0 small">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        No hay fuentes disponibles. Registra una en Inventario primero.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Selector de ALIMENTADOR disponible -->
+                <div id="seccion_alim" class="mb-3 d-none">
+                    <label class="fw-bold">Alimentador de reemplazo disponible en inventario:</label>
+                    {% if alims_disp %}
+                    <select id="sel_alim" class="form-select" onchange="sincronizarHidden()">
+                        <option value="">— Selecciona un alimentador disponible —</option>
+                        {% for a in alims_disp %}
+                        <option value="{{ a.id }}">
+                            {{ a.marca_a }} {{ a.modelo_a or '' }} — S/N: {{ a.serial_a }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    {% else %}
+                    <div class="alert alert-warning py-2 mb-0 small">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        No hay alimentadores disponibles. Registra uno en Inventario primero.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="fw-bold">Fecha del cambio:</label>
+                        <input type="date" name="fecha_cambio" class="form-control"
+                               value="{{ fecha_hoy }}" required>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="fw-bold">Observación (opcional):</label>
+                        <input type="text" name="observacion" class="form-control"
+                               placeholder="Ej: Falla en rodillos, cambio preventivo...">
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-warning btn-lg px-4">
+                        <i class="fas fa-exchange-alt me-2"></i>Confirmar Cambio y Generar Sub-Orden
+                    </button>
+                    <a href="/alquiler" class="btn btn-secondary btn-lg">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- HISTORIAL DE CAMBIOS -->
+    {% if cambios_previos %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-secondary text-white py-2">
+            <h6 class="mb-0">
+                <i class="fas fa-history me-2"></i>
+                Sub-órdenes de cambio — Orden #{{ alq.id }}
+            </h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light text-center">
+                    <tr>
+                        <th>Sub-Orden</th>
+                        <th>Tipo</th>
+                        <th>Sale (Regresa)</th>
+                        <th>Entra (Nuevo)</th>
+                        <th>Fecha</th>
+                        <th>Observación</th>
+                        <th>PDF</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in cambios_previos %}
+                    <tr>
+                        <td class="text-center fw-bold">#{{ c.id }}</td>
+                        <td class="text-center">
+                            {% if c.tipo_cambio == 'fuente' %}
+                            <span class="badge bg-warning text-dark"><i class="fas fa-plug me-1"></i>Fuente</span>
+                            {% else %}
+                            <span class="badge bg-info text-dark"><i class="fas fa-microchip me-1"></i>Alimentador</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-center text-danger">
+                            {% if c.tipo_cambio == 'fuente' %}
+                            {{ c.sale_marca_e }} {{ c.sale_modelo_e or '' }}<br>
+                            {% else %}
+                            {{ c.sale_marca_a or '' }}<br>
+                            {% endif %}
+                            <code>{{ c.serial_sale or '—' }}</code>
+                        </td>
+                        <td class="small text-center text-success">
+                            {% if c.tipo_cambio == 'fuente' %}
+                            {{ c.entra_marca_e }} {{ c.entra_modelo_e or '' }}<br>
+                            {% else %}
+                            {{ c.entra_marca_a or '' }}<br>
+                            {% endif %}
+                            <code class="fw-bold">{{ c.serial_entra or '—' }}</code>
+                        </td>
+                        <td class="text-center"><small>{{ c.fecha_cambio }}</small></td>
+                        <td class="small text-muted">{{ c.observacion or '—' }}</td>
+                        <td class="text-center">
+                            <a href="/imprimir_cambio/{{ c.id }}" target="_blank"
+                               class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-print"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function getTipoCambio() {
+    const r = document.querySelector('input[name="tipo_cambio"]:checked');
+    return r ? r.value : 'fuente';
+}
+
+function mostrarOpcionesCambio() {
+    const tipo = getTipoCambio();
+    const sf = document.getElementById('seccion_fuente');
+    const sa = document.getElementById('seccion_alim');
+    if (tipo === 'fuente') {
+        if (sf) sf.classList.remove('d-none');
+        if (sa) sa.classList.add('d-none');
+    } else {
+        if (sf) sf.classList.add('d-none');
+        if (sa) sa.classList.remove('d-none');
+    }
+    sincronizarHidden();
+}
+
+function sincronizarHidden() {
+    const tipo  = getTipoCambio();
+    const selId = tipo === 'fuente' ? 'sel_fuente' : 'sel_alim';
+    const sel   = document.getElementById(selId);
+    const hidden = document.getElementById('inv_entra_id_hidden');
+    if (sel && hidden) {
+        hidden.value = sel.value;
+    }
+}
+
+function prepararEnvio() {
+    sincronizarHidden();
+    const hidden = document.getElementById('inv_entra_id_hidden');
+    if (!hidden.value) {
+        const tipo = getTipoCambio();
+        alert('Selecciona el ' + (tipo === 'fuente' ? 'fuente' : 'alimentador') + ' de reemplazo.');
+        return false;
+    }
+    return true;
+}
+
+// Inicializar al cargar la página
+mostrarOpcionesCambio();
+</script>
+{% endblock %}

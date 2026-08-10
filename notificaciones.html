@@ -1,0 +1,57 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-2">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0"><i class="fas fa-bell me-2"></i>Notificaciones del Sistema</h4>
+        <span class="badge bg-secondary">{{ notificaciones|length }} total</span>
+    </div>
+
+    <div class="card shadow border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Módulo</th>
+                        <th>Orden</th>
+                        <th>Mensaje</th>
+                        <th>Cambio de Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for n in notificaciones %}
+                    <tr class="{% if not n.leida %}table-warning{% endif %}">
+                        <td><small>{{ n.fecha }}</small></td>
+                        <td>
+                            {% if n.modulo == 'Alquiler' %}
+                            <span class="badge bg-primary">Alquiler</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">Mantenimiento</span>
+                            {% endif %}
+                        </td>
+                        <td class="fw-bold text-center">
+                            <a href="{% if n.modulo=='Alquiler' %}/imprimir_alquiler/{{ n.orden_id }}{% else %}/imprimir_mantenimiento/{{ n.orden_id }}{% endif %}"
+                                target="_blank" class="text-decoration-none">
+                                #{{ n.orden_id }}
+                            </a>
+                        </td>
+                        <td>{{ n.mensaje }}</td>
+                        <td>
+                            {% if n.estado_ant and n.estado_new %}
+                            <span class="badge rounded-pill badge-estado-{{ n.estado_ant }}">{{ n.estado_ant }}</span>
+                            <i class="fas fa-arrow-right mx-1 text-muted small"></i>
+                            <span class="badge rounded-pill badge-estado-{{ n.estado_new }}">{{ n.estado_new }}</span>
+                            {% else %}<span class="text-muted small">—</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center py-4 text-muted">Sin notificaciones.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

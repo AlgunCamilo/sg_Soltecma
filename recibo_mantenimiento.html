@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Orden de Servicio #{{ orden.id }}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body { font-size:13px; font-family:'Segoe UI',sans-serif; background:#f4f4f4; color:#333; }
+.receipt-card { max-width:860px; margin:20px auto; border-radius:8px; padding:36px; background:#fff;
+    position:relative; z-index:1; box-shadow:0 4px 18px rgba(0,0,0,.07); }
+.receipt-card::before { content:""; position:absolute; inset:0;
+    background:url("{{ url_for('static',filename='img/logoSol.jpg') }}") no-repeat center/400px;
+    opacity:.04; z-index:-1; }
+.header { border-bottom:3px solid #0d6efd; margin-bottom:28px; padding-bottom:18px; }
+.logo-img { max-height:120px; }
+.info-section { display:flex; justify-content:space-between; background:#f9f9f9;
+    padding:14px 20px; border-radius:6px; margin-bottom:22px; border-left:4px solid #0d6efd; }
+.cliente-resaltado { font-size:17px; font-weight:800; display:block; }
+.equipos-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:22px; }
+.equipo-item { border:1px solid #eee; padding:14px; border-radius:6px; background:#fff; }
+.label-sm { font-size:10px; text-transform:uppercase; color:#888; letter-spacing:1px; font-weight:700; display:block; margin-bottom:4px; }
+.serial-rojo { color:#dc3545; font-weight:700; font-family:monospace; font-size:14px; }
+.falla-box { background:#fff9e6; border:1px solid #ffeeba; padding:14px; border-radius:6px; margin-bottom:22px; }
+.accesorios-box { background:#fff; border:1px solid #eee; padding:18px; border-radius:6px; }
+.checklist-item { border-bottom:1px solid #f0f0f0; padding:5px 0; display:flex; align-items:center; }
+.check-icon { color:#198754; margin-right:8px; font-weight:700; }
+.firma-box { border-bottom:1.5px solid #333; width:220px; height:68px; margin:0 auto 8px;
+    display:flex; align-items:center; justify-content:center; }
+.estado-badge { display:inline-block; padding:4px 14px; border-radius:20px; font-size:11px; font-weight:700; }
+.legal-footer { text-align:center; margin-top:36px; padding-top:18px; border-top:1px solid #eee;
+    color:#888; font-size:10px; line-height:1.4; }
+@media print {
+    .no-print { display:none; }
+    body { background:none; }
+    .receipt-card { margin:0; padding:18px; box-shadow:none; max-width:100%; }
+    .info-section,.falla-box { -webkit-print-color-adjust:exact; }
+}
+</style>
+</head>
+<body onload="window.print()">
+<div class="container no-print text-center my-3">
+    <button onclick="window.print()" class="btn btn-primary">Imprimir Orden</button>
+    <a href="/mantenimiento" class="btn btn-secondary ms-2">Volver al Panel</a>
+</div>
+
+<div class="receipt-card">
+    <div class="header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <img src="{{ url_for('static',filename='img/logoSol.jpg') }}" class="logo-img me-4" alt="SOLTECMA">
+            <div>
+                <h2 class="text-primary mb-0 fw-bold">SOLTECMA</h2>
+                <p class="mb-0 text-muted small">Servicio Técnico y Mantenimiento</p>
+            </div>
+        </div>
+        <div class="text-end">
+            <p class="mb-0 fw-bold text-secondary small">ORDEN DE SERVICIO</p>
+            <h4 class="fw-bold mb-1 text-danger">N° {{ "%05d"|format(orden.id) }}</h4>
+            {% set colores_m = {'Ingreso':'#6c757d','Diagnostico':'#fd7e14','Reparacion':'#0dcaf0','Salida':'#198754'} %}
+            <span class="estado-badge" style="background:{{ colores_m.get(orden.estado,'#6c757d') }};
+                color:{% if orden.estado=='Reparacion' %}#000{% else %}#fff{% endif %};">
+                {{ orden.estado }}
+            </span>
+        </div>
+    </div>
+
+    <div class="info-section">
+        <div>
+            <span class="label-sm">Cliente / Empresa</span>
+            <span class="cliente-resaltado">{{ orden.empresa_cliente }}</span>
+        </div>
+        <div class="text-end">
+            <span class="label-sm">Fecha de Ingreso</span>
+            <span class="fw-bold" style="font-size:15px;">{{ orden.fecha_ingreso or '—' }}</span>
+            {% if orden.fecha_salida %}
+            <div class="mt-1">
+                <span class="label-sm">Fecha de Salida</span>
+                <span class="badge bg-success" style="font-size:13px;">{{ orden.fecha_salida }}</span>
+            </div>
+            {% else %}
+            <div class="mt-1"><span class="label-sm text-muted">Salida pendiente</span></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="equipos-grid">
+        <div class="equipo-item">
+            <span class="label-sm">Equipo de Soldadura / Fuente</span>
+            <div class="fw-bold" style="font-size:14px;">{{ orden.marca_e or 'N/A' }} {{ orden.modelo_e or '' }}</div>
+            <div><small class="text-muted">S/N:</small> <span class="serial-rojo">{{ orden.serial_e or 'N/A' }}</span></div>
+        </div>
+        <div class="equipo-item">
+            <span class="label-sm">Alimentador</span>
+            <div class="fw-bold" style="font-size:14px;">{{ orden.marca_a or 'N/A' }} {{ orden.modelo_a or '' }}</div>
+            <div><small class="text-muted">S/N:</small> <span class="serial-rojo">{{ orden.serial_a or 'N/A' }}</span></div>
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <span class="label-sm mb-2">Falla Reportada</span>
+        <div class="falla-box"><span class="fst-italic">"{{ orden.falla }}"</span></div>
+    </div>
+
+    <div class="mb-4">
+        <span class="label-sm mb-2">Accesorios Recibidos</span>
+        <div class="accesorios-box">
+            {% if orden.accesorios %}
+            <div class="row">
+                {% for item in orden.accesorios.split(' | ') %}
+                <div class="col-6"><div class="checklist-item"><span class="check-icon">✓</span> {{ item }}</div></div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted mb-0 small fst-italic">Sin accesorios registrados.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if orden.repuestos_reparacion %}
+    <div class="mb-4">
+        <span class="label-sm mb-2 text-primary">Repuestos y Materiales Instalados</span>
+        <div class="p-3 border rounded bg-light"><p class="mb-0 fw-bold">{{ orden.repuestos_reparacion }}</p></div>
+    </div>
+    {% endif %}
+
+    <div class="row mt-5 pt-3">
+        <div class="col-6 text-center">
+            <div class="firma-box"></div>
+            <p class="fw-bold small">RECIBIDO POR (SOLTECMA)</p>
+        </div>
+        <div class="col-6 text-center">
+            <div class="firma-box">
+                {% if orden.firma %}<img src="{{ orden.firma }}" style="max-height:64px;">{% endif %}
+            </div>
+            <p class="fw-bold small">FIRMA CLIENTE / AUTORIZA</p>
+        </div>
+    </div>
+
+    <div class="legal-footer">
+        Este documento es comprobante legal de recepción de equipo. Al firmar, el cliente autoriza el diagnóstico técnico inicial.<br>
+        SOLTECMA no se hace responsable por daños internos preexistentes no detectables visualmente al ingreso.
+    </div>
+</div>
+</body>
+</html>

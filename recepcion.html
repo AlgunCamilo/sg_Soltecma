@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-3">
+    <div class="card shadow border-0">
+        <div class="card-header bg-warning text-dark d-flex justify-content-between">
+            <h5 class="mb-0"><i class="fas fa-check-double me-2"></i>Revisión de Accesorios — Orden #{{ orden.id }}</h5>
+            <span class="badge bg-dark">{{ orden.empresa_cliente }}</span>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">
+                Compare los accesorios entregados al cliente con lo que está devolviendo ahora.
+            </p>
+
+            <form method="POST" action="{{ url_for('recepcion', id=orden.id) }}">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:50px;">¿Llegó?</th>
+                                <th>Accesorio Original</th>
+                                <th style="width:100px;">Cant. Recibida</th>
+                                <th>Estado / Nota</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if orden.accesorios %}
+                            {% set lista = orden.accesorios.split(' | ') %}
+                            {% for item in lista %}
+                            <tr>
+                                <td class="text-center">
+                                    <input type="checkbox" name="acc_check_{{ loop.index }}" value="{{ item }}"
+                                        class="form-check-input" checked>
+                                </td>
+                                <td class="small fw-bold">{{ item }}</td>
+                                <td>
+                                    <input type="number" name="acc_cant_{{ loop.index }}"
+                                        class="form-control form-control-sm" placeholder="Cant." min="0">
+                                </td>
+                                <td>
+                                    <input type="text" name="acc_nota_{{ loop.index }}"
+                                        class="form-control form-control-sm" placeholder="OK / Dañado / Faltante">
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-3">No se registraron accesorios en la salida.</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-warning flex-grow-1">
+                        <i class="fas fa-save me-1"></i>Guardar Novedades de Recepción
+                    </button>
+                    <a href="/alquiler" class="btn btn-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-3" style="max-width:700px;">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">
+            <i class="fas fa-edit me-2 text-warning"></i>Editar Equipo #{{ equipo.id }}
+        </h4>
+        <a href="/inventario" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Volver
+        </a>
+    </div>
+
+    <!-- Estado actual (solo info, no editable) -->
+    <div class="alert alert-secondary py-2 mb-3 d-flex justify-content-between align-items-center">
+        <span>
+            <i class="fas fa-info-circle me-1"></i>
+            Estado actual del equipo:
+            <span class="badge rounded-pill badge-estado-{{ equipo.estado }} ms-1 px-3">{{ equipo.estado }}</span>
+        </span>
+        <small class="text-muted">El estado solo cambia con operaciones de alquiler/mantenimiento.</small>
+    </div>
+
+    <div class="card shadow border-0">
+        <div class="card-header bg-warning text-dark py-2">
+            <h5 class="mb-0 fw-bold">
+                {% if equipo.tipo == 'fuente' %}
+                <i class="fas fa-plug me-2"></i>Fuente de Poder
+                {% elif equipo.tipo == 'alimentador' %}
+                <i class="fas fa-microchip me-2"></i>Alimentador
+                {% else %}
+                <i class="fas fa-link me-2"></i>Fuente + Alimentador
+                {% endif %}
+            </h5>
+        </div>
+        <div class="card-body">
+            <form action="/inventario/{{ equipo.id }}/editar" method="POST">
+                <div class="row g-4">
+
+                    <!-- FUENTE -->
+                    {% if equipo.tipo in ('fuente', 'ambos') %}
+                    <div class="col-12 {% if equipo.tipo == 'ambos' %}col-md-6 border-end{% endif %}">
+                        <h6 class="text-warning fw-bold border-bottom pb-1 mb-3">
+                            <i class="fas fa-plug me-1"></i> FUENTE / SOLDADORA
+                        </h6>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Marca</label>
+                            <input type="text" name="marca_e" class="form-control"
+                                   value="{{ equipo.marca_e or '' }}"
+                                   placeholder="Marca" list="list_marcas">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Modelo</label>
+                            <input type="text" name="modelo_e" class="form-control"
+                                   value="{{ equipo.modelo_e or '' }}"
+                                   placeholder="Modelo" list="list_modelos">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">
+                                Número de Serial
+                                <span class="badge bg-danger ms-1">Editar con cuidado</span>
+                            </label>
+                            <input type="text" name="serial_e" class="form-control fw-bold font-monospace"
+                                   value="{{ equipo.serial_e or '' }}"
+                                   placeholder="Serial de la fuente">
+                            <div class="form-text text-danger">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                Cambiar el serial puede afectar alquileres activos vinculados.
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <input type="hidden" name="marca_e"  value="">
+                    <input type="hidden" name="modelo_e" value="">
+                    <input type="hidden" name="serial_e" value="">
+                    {% endif %}
+
+                    <!-- ALIMENTADOR -->
+                    {% if equipo.tipo in ('alimentador', 'ambos') %}
+                    <div class="col-12 {% if equipo.tipo == 'ambos' %}col-md-6{% endif %}">
+                        <h6 class="text-info fw-bold border-bottom pb-1 mb-3">
+                            <i class="fas fa-microchip me-1"></i> ALIMENTADOR
+                        </h6>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Marca</label>
+                            <input type="text" name="marca_a" class="form-control"
+                                   value="{{ equipo.marca_a or '' }}"
+                                   placeholder="Marca" list="list_marcas">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Modelo</label>
+                            <input type="text" name="modelo_a" class="form-control"
+                                   value="{{ equipo.modelo_a or '' }}"
+                                   placeholder="Modelo" list="list_modelos">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">
+                                Número de Serial
+                                <span class="badge bg-danger ms-1">Editar con cuidado</span>
+                            </label>
+                            <input type="text" name="serial_a" class="form-control fw-bold font-monospace"
+                                   value="{{ equipo.serial_a or '' }}"
+                                   placeholder="Serial del alimentador">
+                            <div class="form-text text-danger">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                Cambiar el serial puede afectar alquileres activos vinculados.
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <input type="hidden" name="marca_a"  value="">
+                    <input type="hidden" name="modelo_a" value="">
+                    <input type="hidden" name="serial_a" value="">
+                    {% endif %}
+
+                </div>
+
+                <hr class="mt-2 mb-3">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-warning btn-lg flex-grow-1"
+                            onclick="return confirm('¿Confirmas los cambios en este equipo?')">
+                        <i class="fas fa-save me-2"></i>Guardar Cambios
+                    </button>
+                    <a href="/inventario" class="btn btn-secondary btn-lg">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<datalist id="list_marcas">
+{% for m in ['LINCOLN','MILLER','ESAB','HYPERTHERM','THERMAL ARC','POWER','ELITE','OERLIKON',
+             'HOBART','BOC','SPRYMASTER','VICTOR','CORMAC','KEMPI','GALAGAR','CONDOR',
+             'ASTEQ','INFRA','SUREWELD','USRA','WeldTech','N/A'] %}
+<option value="{{ m }}">{% endfor %}
+</datalist>
+<datalist id="list_modelos">
+{% for m in ['CST280','SMASHWELD252','INVERTEC350PRO','INVERTEC300','DELTAWELD 452','BETAMIG 2510',
+             'MIGMASTER 250','MILLERmatic 252','MILLERmatic 150','Warrior 350i','OrigoFeed 300i',
+             'LN25 Pro','LN 25 PRO','POWERMAX 105','POWERMAX 65','XMT350','XMT450','XMT300',
+             'Powertec505s','PowerTec251','POWERTEC305C','OrigoMig 558T','OrigoArc 300 i',
+             'Citoline2500T','BANTAM 145i','BANTAM 2.5','Millermatic 251','Millermatic 212',
+             'DELTAMIG 455','WarriorFeed 304','SMASHWELD257','HEFTY Iicc/cv','Rx450',
+             'MegaForce300i','MegaForce257MP','LF24M','LF72','LF74','S-22A','S54-A',
+             'DP250','CP300','NB200Y','MMA200','MMA250','Mig250','SU295','N/A'] %}
+<option value="{{ m }}">{% endfor %}
+</datalist>
+{% endblock %}

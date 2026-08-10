@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Recibo Alquiler #{{ orden.id }}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body { font-size:13px; font-family:'Segoe UI',sans-serif; background:#f4f4f4; color:#333; }
+.receipt-card { max-width:860px; margin:20px auto; border-radius:8px; padding:36px; background:#fff;
+    position:relative; z-index:1; box-shadow:0 4px 18px rgba(0,0,0,.07); }
+.receipt-card::before { content:""; position:absolute; inset:0;
+    background:url("{{ url_for('static',filename='img/logoSol.jpg') }}") no-repeat center/400px;
+    opacity:.04; z-index:-1; }
+.header { border-bottom:3px solid #198754; margin-bottom:28px; padding-bottom:18px; }
+.logo-img { max-height:120px; }
+.info-section { display:flex; justify-content:space-between; background:#f9f9f9;
+    padding:14px 20px; border-radius:6px; margin-bottom:22px; border-left:4px solid #198754; }
+.cliente-resaltado { font-size:17px; font-weight:800; display:block; }
+.equipos-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:22px; }
+.equipo-item { border:1px solid #eee; padding:14px; border-radius:6px; }
+.label-sm { font-size:10px; text-transform:uppercase; color:#888; letter-spacing:1px; font-weight:700; display:block; margin-bottom:4px; }
+.serial-rojo { color:#dc3545; font-weight:700; font-family:monospace; font-size:14px; }
+.accesorios-box { background:#fff; border:1px solid #eee; padding:18px; border-radius:6px; }
+.checklist-item { border-bottom:1px solid #f0f0f0; padding:5px 0; display:flex; align-items:center; }
+.check-icon { color:#198754; margin-right:8px; font-weight:700; }
+.evidencia-regreso-box { background:#fff9e6; border:1px dashed #ffc107; padding:14px; border-radius:6px; margin-top:8px; }
+.firma-box { border-bottom:1.5px solid #333; width:220px; height:68px; margin:0 auto 8px;
+    display:flex; align-items:center; justify-content:center; }
+.estado-badge { display:inline-block; padding:4px 14px; border-radius:20px; font-size:11px; font-weight:700; }
+@media print {
+    .no-print { display:none; }
+    body { background:none; }
+    .receipt-card { margin:0; padding:18px; box-shadow:none; max-width:100%; }
+    .info-section,.evidencia-regreso-box { -webkit-print-color-adjust:exact; }
+}
+</style>
+</head>
+<body onload="window.print()">
+<div class="container no-print text-center my-3">
+    <button onclick="window.print()" class="btn btn-success">Imprimir PDF</button>
+    <a href="/alquiler" class="btn btn-secondary ms-2">Volver al Panel</a>
+    <a href="/historial_alquileres" class="btn btn-outline-primary ms-2">Ver Historial</a>
+</div>
+
+<div class="receipt-card">
+    <div class="header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <img src="{{ url_for('static',filename='img/logoSol.jpg') }}" class="logo-img me-4" alt="SOLTECMA">
+            <div>
+                <h2 class="text-success mb-0 fw-bold">SOLTECMA</h2>
+                <p class="mb-0 text-muted small">Servicio Técnico y Alquiler de Equipos</p>
+            </div>
+        </div>
+        <div class="text-end">
+            <p class="mb-0 fw-bold text-secondary small">RECIBO DE ALQUILER</p>
+            <h4 class="fw-bold mb-1">N° {{ "%05d"|format(orden.id) }}</h4>
+            <!-- Semáforo de estado -->
+            {% set colores = {'Alquilado':'#0d6efd','Revision':'#ffc107','Ingreso':'#198754'} %}
+            <span class="estado-badge" style="background:{{ colores.get(orden.estado,'#6c757d') }};color:{% if orden.estado=='Revision' %}#000{% else %}#fff{% endif %};">
+                {{ orden.estado }}
+            </span>
+        </div>
+    </div>
+
+    <div class="info-section">
+        <div>
+            <span class="label-sm">Cliente / Empresa</span>
+            <span class="cliente-resaltado">{{ orden.empresa_cliente }}</span>
+        </div>
+        <div class="text-end">
+            <span class="label-sm">Fecha de Salida</span>
+            <span class="fw-bold" style="font-size:15px;">{{ orden.fecha_salida or '—' }}</span>
+            {% if orden.fecha_revision %}
+            <div class="mt-1">
+                <span class="label-sm">Fecha Revisión</span>
+                <span class="badge bg-warning text-dark">{{ orden.fecha_revision }}</span>
+            </div>
+            {% endif %}
+            {% if orden.fecha_ingreso %}
+            <div class="mt-1">
+                <span class="label-sm">Fecha de Ingreso</span>
+                <span class="badge bg-success">{{ orden.fecha_ingreso }}</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="equipos-grid">
+        <div class="equipo-item">
+            <span class="label-sm">Fuente de Poder / Soldadora</span>
+            {% if orden.serial_e %}
+            <div class="fw-bold" style="font-size:14px;">{{ orden.marca_e }} {{ orden.modelo_e }}</div>
+            <div><small class="text-muted">S/N:</small> <span class="serial-rojo">{{ orden.serial_e }}</span></div>
+            {% else %}
+            <div class="text-muted" style="font-size:12px;font-style:italic;">No aplica</div>
+            {% endif %}
+        </div>
+        <div class="equipo-item">
+            <span class="label-sm">Alimentador</span>
+            {% if orden.serial_a %}
+            <div class="fw-bold" style="font-size:14px;">{{ orden.marca_a }} {{ orden.modelo_a }}</div>
+            <div><small class="text-muted">S/N:</small> <span class="serial-rojo">{{ orden.serial_a }}</span></div>
+            {% else %}
+            <div class="text-muted" style="font-size:12px;font-style:italic;">Sin alimentador</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <span class="label-sm mb-2">Checklist Accesorios Entregados (SALIDA)</span>
+        <div class="accesorios-box">
+            {% if orden.accesorios %}
+            <div class="row">
+                {% for item in orden.accesorios.split(' | ') %}
+                <div class="col-6"><div class="checklist-item"><span class="check-icon">✓</span> {{ item }}</div></div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted mb-0 small fst-italic">Sin accesorios registrados.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if orden.accesorios_regreso %}
+    <div class="mb-4">
+        <span class="label-sm mb-2" style="color:#856404;">Evidencia de Recepción (RETORNO)</span>
+        <div class="evidencia-regreso-box">
+            <div class="row">
+                {% for item in orden.accesorios_regreso.split(' | ') %}
+                <div class="col-6"><div class="checklist-item" style="border-bottom-color:#ffeeba;">
+                    <span class="text-warning me-2">●</span> {{ item }}
+                </div></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row mt-5 pt-3">
+        <div class="col-6 text-center">
+            <div class="firma-box">
+                {% if orden.firma %}<img src="{{ orden.firma }}" style="max-height:64px;">{% endif %}
+            </div>
+            <p class="fw-bold small">FIRMA CLIENTE / RECIBIDO</p>
+        </div>
+        <div class="col-6 text-center">
+            <div class="firma-box"></div>
+            <p class="fw-bold small">DESPACHADO POR (SOLTECMA)</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

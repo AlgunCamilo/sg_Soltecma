@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SG-SOLTECMA | Sistema de Gestión</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .nav-link, .menu-btn {
+            transition: all 0.35s cubic-bezier(0.175,0.885,0.32,1.275);
+            position: relative; overflow: hidden;
+            border-radius: 8px; padding: 10px 18px;
+            display: inline-block; color: #fff !important;
+            text-decoration: none;
+        }
+        .nav-link:hover, .menu-btn:hover {
+            transform: translateY(-4px) scale(1.04);
+            box-shadow: 0 8px 18px rgba(0,0,0,0.22);
+            color: #00d4ff !important;
+        }
+        .nav-link::after { content:""; position:absolute; top:0; left:-100%; width:100%; height:100%;
+            background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent); transition:.45s; }
+        .nav-link:hover::after { left:100%; }
+
+        .led-indicator { width:12px; height:12px; border-radius:50%; display:inline-block;
+            margin-right:6px; box-shadow:0 0 8px currentColor; animation:led-pulse 2s infinite; vertical-align:middle; }
+        @keyframes led-pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.2)} }
+
+        /* Semáforo badges */
+        .badge-estado-Alquilado   { background:#0d6efd!important; }
+        .badge-estado-Revision    { background:#ffc107!important; color:#000!important; }
+        .badge-estado-Ingreso     { background:#198754!important; }
+        .badge-estado-Disponible  { background:#6c757d!important; }
+        .badge-estado-Diagnostico { background:#fd7e14!important; }
+        .badge-estado-Reparacion  { background:#0dcaf0!important; color:#000!important; }
+        .badge-estado-Salida      { background:#20c997!important; }
+
+        .notif-badge { font-size:.65rem; top:-4px; right:-6px; }
+    </style>
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow">
+    <div class="container-fluid px-3">
+        <div class="dropdown me-2">
+            <a class="navbar-brand dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                <span class="led-indicator" style="color:{{ health_color }};background-color:{{ health_color }};"></span>
+                SG-SOLTECMA
+            </a>
+            <ul class="dropdown-menu dropdown-menu-dark shadow">
+                <li><h6 class="dropdown-header">Estado Operativo</h6></li>
+                <li>
+                    <a class="dropdown-item d-flex justify-content-between" href="/mantenimiento">
+                        Retrasados (+6m)
+                        <span class="badge rounded-pill bg-{{ 'success' if health_retrasados==0 else 'danger' }}">{{ health_retrasados }}</span>
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <div class="px-3 py-1 small text-white-50">
+                        <i class="fas fa-boxes me-1"></i> Inventario:<br>
+                        <span class="text-success">● {{ health_disponibles }} Disponibles</span><br>
+                        <span class="text-info">● {{ health_alquilados }} Alquilados</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto align-items-lg-center text-center gap-1">
+                {% if usuario and usuario.rol == 'admin' %}
+                <li class="nav-item">
+                    <a class="nav-link" href="/reportes"><i class="fas fa-chart-bar"></i> Reportes</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/inventario"><i class="fas fa-warehouse"></i> Inventario</a>
+                </li>
+                {% endif %}
+                {% if usuario %}
+                <li class="nav-item">
+                    <a class="nav-link" href="/alquiler"><i class="fas fa-hand-holding-usd"></i> Alquiler</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/mantenimiento"><i class="fas fa-tools"></i> Mantenimiento</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/historial_alquileres"><i class="fas fa-history"></i> Historial</a>
+                </li>
+                {% endif %}
+                {% if usuario and usuario.rol == 'admin' %}
+                <li class="nav-item">
+                    <a class="nav-link" href="/usuarios"><i class="fas fa-users-cog"></i> Usuarios</a>
+                </li>
+                <li class="nav-item">
+                    <a class="btn btn-outline-warning btn-sm mt-lg-0 mt-1" href="/respaldo">
+                        <i class="fas fa-download me-1"></i> Respaldo
+                    </a>
+                </li>
+                {% endif %}
+                {% if usuario %}
+                <li class="nav-item position-relative">
+                    <a class="nav-link" href="/notificaciones" title="Notificaciones">
+                        <i class="fas fa-bell"></i>
+                        {% if notif_no_leidas > 0 %}
+                        <span class="position-absolute badge rounded-pill bg-danger notif-badge">{{ notif_no_leidas }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle"></i> {{ usuario.nombre }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                        <li><span class="dropdown-item-text small text-white-50">Rol: {{ usuario.rol }}</span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="/logout"><i class="fas fa-sign-out-alt me-1"></i> Cerrar sesión</a></li>
+                    </ul>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid px-4 mt-3">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+</div>
+
+<div class="container-fluid px-4 mt-2">
+    {% block content %}
+    <div class="text-center mt-5">
+        <img src="{{ url_for('static', filename='img/logoSol.jpg') }}" style="max-height:140px;" alt="SOLTECMA">
+        <h2 class="mt-3 text-dark fw-bold">Bienvenido al Sistema de Gestión SOLTECMA</h2>
+        <p class="text-muted">Selecciona un módulo en la barra de navegación superior.</p>
+    </div>
+    {% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid mt-2">
+<form action="/alquiler" method="POST" id="form-alquiler">
+<div class="row g-3">
+    <!-- PANEL IZQUIERDO -->
+    <div class="col-lg-3">
+        <div class="card shadow border-0 mb-3">
+            <div class="card-header bg-warning text-dark py-2">
+                <h5 class="mb-0 fw-bold"><i class="fas fa-tools me-1"></i> Salida Alquiler</h5>
+            </div>
+            <div class="card-body px-3 py-3">
+
+                <h6 class="text-warning fw-bold text-uppercase border-bottom pb-1 mb-2">
+                    <i class="fas fa-plug me-1"></i> FUENTE DE PODER
+                </h6>
+                <div class="mb-2">
+                    <input type="text" id="marca_principal" name="marca_e" class="form-control form-control-sm" placeholder="Marca" list="list_marcas">
+                </div>
+                <div class="mb-2">
+                    <input type="text" id="modelo_principal" name="modelo_e" class="form-control form-control-sm" placeholder="Modelo" list="list_modelos">
+                </div>
+                <div class="mb-3">
+                    <input type="text" id="serial_principal" name="serial_e" class="form-control form-control-sm"
+                        placeholder="Serial Fuente" list="dl_serial_fuente" autocomplete="off">
+                    <input type="hidden" id="equipo_id" name="equipo_id">
+                    <div id="info_fuente" class="small text-success mt-1 d-none"></div>
+                </div>
+
+                <h6 class="text-info fw-bold text-uppercase border-bottom pb-1 mb-2">
+                    <i class="fas fa-microchip me-1"></i> ALIMENTADOR
+                </h6>
+                <div class="mb-2">
+                    <input type="text" id="marca_alimentador" name="marca_a" class="form-control form-control-sm" placeholder="Marca Alimentador" list="list_marcas">
+                </div>
+                <div class="mb-2">
+                    <input type="text" id="modelo_alimentador" name="modelo_a" class="form-control form-control-sm" placeholder="Modelo Alimentador" list="list_modelos">
+                </div>
+                <div class="mb-3">
+                    <input type="text" id="serial_alimentador" name="serial_a" class="form-control form-control-sm"
+                        placeholder="Serial Alimentador" list="dl_serial_alim" autocomplete="off">
+                    <input type="hidden" id="alim_id" name="alim_id">
+                    <div id="info_alim" class="small text-info mt-1 d-none"></div>
+                </div>
+
+                <h6 class="text-primary fw-bold text-uppercase border-bottom pb-1 mb-2">SERVICIO</h6>
+                <div class="mb-2">
+                    <input type="text" id="campo_cliente" name="cliente" class="form-control form-control-sm" required placeholder="Cliente / Empresa">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold mb-1">Fecha Salida:</label>
+                    <input type="date" id="campo_fecha_salida" name="fecha_salida" class="form-control form-control-sm" value="{{ fecha_hoy }}" required>
+                </div>
+
+                <!-- FIRMA -->
+                <div class="mb-3">
+                    <label class="form-label small fw-bold mb-1">Firma del Cliente:</label>
+                    <div class="border rounded bg-white text-center p-1">
+                        <canvas id="signature-pad" width="230" height="90" style="touch-action:none;cursor:crosshair;max-width:100%;"></canvas>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0 mt-1" onclick="clearSignature()">
+                        <i class="fas fa-eraser"></i> Borrar
+                    </button>
+                    <input type="hidden" name="firma_b64" id="firma_b64">
+                </div>
+
+                <button type="button" class="btn btn-success w-100 btn-lg shadow-sm" onclick="abrirConfirmacion()">
+                    <i class="fas fa-paper-plane me-1"></i> <strong>Procesar Salida</strong>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHECKLIST ACCESORIOS -->
+    <div class="col-lg-9">
+        <div class="card shadow border-0 mb-3">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-2">
+                <h5 class="mb-0 fw-bold"><i class="fas fa-boxes me-2"></i>Checklist de Accesorios</h5>
+                <small>Marque los elementos entregados al cliente</small>
+            </div>
+            <div class="card-body p-0" style="max-height:72vh;overflow-y:auto;">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light sticky-top text-center">
+                        <tr>
+                            <th style="width:50px">Envía</th>
+                            <th>Accesorio</th>
+                            <th style="width:80px">Cant.</th>
+                            <th>Referencia</th>
+                            <th style="width:120px">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set accs = ['ANTORCHA','DIFUSOR','BOQUILLA','TOBERA','GUAYA','ANFENOL ANTORCHA',
+                        'RODILLOS ALIMENTADOR','PIÑONES ALIMENTADOR','GUIAS ALAMBRES','CABLE MASA','PINZA MASA',
+                        'CLAVIJA ALIMENTADOR','CABLE ACOMETIDA','CLAVIJA FUENTE','MANGUERA GAS','TERMINALES O CONECTOR',
+                        'BORNES','REGULADOR ARGÓN','REGULADOR CO2','TUERCA PORTARROLLO','ANFENOL ALIMENTADOR',
+                        'BASE CON RUEDAS','PERILLAS','CABLE PORTAELECTRODO','PORTAELECTRODO','CABLE DE PODER'] %}
+                        {% for item in accs %}
+                        <tr>
+                            <td class="text-center"><input class="form-check-input" type="checkbox" name="acc_check_{{ loop.index }}" value="{{ item }}"></td>
+                            <td><span class="small fw-bold">{{ item }}</span></td>
+                            <td><input type="text" name="acc_cant_{{ loop.index }}" class="form-control form-control-sm text-center" placeholder="0"></td>
+                            <td><input list="list_refs" name="acc_ref_{{ loop.index }}" class="form-control form-control-sm" placeholder="Ref..."></td>
+                            <td>
+                                <select name="acc_estado_{{ loop.index }}" class="form-select form-select-sm">
+                                    <option>Bueno</option><option>Nuevo</option>
+                                    <option>Desgaste</option><option>Daño</option>
+                                </select>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</form>
+
+<!-- MODAL CONFIRMAR -->
+<div class="modal fade" id="modalConfirmarAlquiler" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header bg-success text-white">
+            <h5 class="modal-title"><i class="fas fa-clipboard-check me-2"></i>Confirmar Orden</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+            <table class="table table-sm table-borderless mb-0">
+                <tr><td class="text-muted">Cliente:</td><td class="fw-bold" id="res_cliente"></td></tr>
+                <tr><td class="text-muted">Fecha salida:</td><td class="fw-bold" id="res_fecha"></td></tr>
+                <tr><td class="text-muted">Fuente:</td><td class="fw-bold text-warning" id="res_fuente"></td></tr>
+                <tr><td class="text-muted">Alimentador:</td><td class="fw-bold text-info" id="res_alim"></td></tr>
+                <tr><td class="text-muted">Accesorios:</td><td class="fw-bold" id="res_acc"></td></tr>
+            </table>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Revisar</button>
+            <button type="button" class="btn btn-success" onclick="confirmarYEnviar()">
+                <i class="fas fa-check me-1"></i>Confirmar y Crear Orden
+            </button>
+        </div>
+    </div></div>
+</div>
+
+<!-- TABLA ALQUILERES ACTIVOS -->
+<div class="card shadow border-0 mt-3">
+    <div class="card-header bg-dark text-white py-2">
+        <h5 class="mb-0 fw-bold"><i class="fas fa-truck-moving me-2"></i>Alquileres Activos</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+        <table class="table table-hover mb-0 text-center align-middle">
+            <thead class="table-secondary">
+                <tr>
+                    <th>ID / Estado</th>
+                    <th>Cliente</th>
+                    <th>Fuente (S/N)</th>
+                    <th>Alimentador (S/N)</th>
+                    <th>Fecha Salida</th>
+                    <th>Fecha Ingreso</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alq in alquileres %}
+                <tr class="{% if alq.estado=='Ingreso' %}table-success{% elif alq.estado=='Revision' %}table-warning{% endif %}">
+                    <td>
+                        <strong>#{{ alq.id }}</strong><br>
+                        <span class="badge rounded-pill badge-estado-{{ alq.estado }}">{{ alq.estado }}</span>
+                    </td>
+                    <td class="fw-bold">{{ alq.empresa_cliente }}</td>
+                    <td>
+                        {% if alq.marca_e %}<strong>{{ alq.marca_e }} {{ alq.modelo_e }}</strong><br>
+                        <small><code>{{ alq.serial_e }}</code></small>
+                        {% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if alq.marca_a %}<strong>{{ alq.marca_a }} {{ alq.modelo_a }}</strong><br>
+                        <small><code>{{ alq.serial_a }}</code></small>
+                        {% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td>{{ alq.fecha_salida or '—' }}</td>
+                    <td>
+                        {% if alq.fecha_ingreso %}
+                        <span class="badge bg-success">{{ alq.fecha_ingreso }}</span>
+                        {% else %}<span class="text-muted small">Pendiente</span>{% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1 justify-content-center">
+                            <a href="/imprimir_alquiler/{{ alq.id }}" class="btn btn-sm btn-outline-info" target="_blank" title="Ver PDF">
+                                <i class="fas fa-print"></i>
+                            </a>
+                            <a href="/recepcion/{{ alq.id }}" class="btn btn-sm btn-outline-secondary" title="Accesorios Regreso">
+                                <i class="fas fa-clipboard-check"></i>
+                            </a>
+                            <!-- Cambio de equipo siempre disponible en órdenes activas -->
+                            {% if alq.estado in ('Alquilado', 'Revision') %}
+                            <a href="/alquiler/{{ alq.id }}/cambio" class="btn btn-sm btn-outline-warning" title="Cambio de Equipo">
+                                <i class="fas fa-exchange-alt me-1"></i>Cambio
+                            </a>
+                            {% endif %}
+                            {% if alq.estado == 'Alquilado' %}
+                            <button class="btn btn-sm btn-warning" onclick="cambiarEstado({{ alq.id }},'Revision')" title="Pasar a Revisión">
+                                <i class="fas fa-search me-1"></i>Revisión
+                            </button>
+                            {% elif alq.estado == 'Revision' %}
+                            <button class="btn btn-sm btn-success" data-bs-toggle="modal"
+                                data-bs-target="#modalIngreso{{ alq.id }}" title="Registrar Ingreso">
+                                <i class="fas fa-sign-in-alt me-1"></i>Ingreso
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- MODAL INGRESO con lógica de cambio parcial -->
+                {% if alq.estado == 'Revision' %}
+                <div class="modal fade" id="modalIngreso{{ alq.id }}" tabindex="-1">
+                    <div class="modal-dialog modal-lg"><div class="modal-content">
+                        <form action="/alquiler/{{ alq.id }}/estado" method="POST">
+                            <input type="hidden" name="nuevo_estado" value="Ingreso">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title"><i class="fas fa-sign-in-alt me-2"></i>Registrar Ingreso — Orden #{{ alq.id }}</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="text-muted small">Cliente: <strong>{{ alq.empresa_cliente }}</strong></p>
+                                <div class="mb-3">
+                                    <label class="fw-bold">Fecha de Ingreso:</label>
+                                    <input type="date" name="fecha_ingreso" class="form-control" value="{{ fecha_hoy }}" required>
+                                </div>
+                                <div class="row g-3">
+                                    {% if alq.serial_e %}
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="liberar_fuente" value="1" id="lf{{ alq.id }}" checked>
+                                            <label class="form-check-label fw-bold text-warning" for="lf{{ alq.id }}">
+                                                <i class="fas fa-plug me-1"></i>Regresa Fuente: <code>{{ alq.serial_e }}</code>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    {% if alq.serial_a %}
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="liberar_alim" value="1" id="la{{ alq.id }}" checked>
+                                            <label class="form-check-label fw-bold text-info" for="la{{ alq.id }}">
+                                                <i class="fas fa-microchip me-1"></i>Regresa Alimentador: <code>{{ alq.serial_a }}</code>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% if alq.serial_e and alq.serial_a %}
+                                <div class="alert alert-info mt-3 small">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Si solo regresa uno de los dos equipos, deja desmarcado el que NO regresa e indica el serial del equipo de reemplazo.
+                                </div>
+                                <div class="row g-3 mt-1">
+                                    <div class="col-md-6">
+                                        <label class="small fw-bold">Serial nueva fuente (si hubo cambio):</label>
+                                        <input type="text" name="nuevo_serial_fuente" class="form-control form-control-sm" placeholder="Solo si cambió la fuente">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="small fw-bold">Serial nuevo alimentador (si hubo cambio):</label>
+                                        <input type="text" name="nuevo_serial_alim" class="form-control form-control-sm" placeholder="Solo si cambió el alimentador">
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-success"><i class="fas fa-check me-1"></i>Confirmar Ingreso</button>
+                            </div>
+                        </form>
+                    </div></div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<!-- Formulario oculto para cambio simple de estado -->
+<form id="formEstado" action="" method="POST" class="d-none">
+    <input type="hidden" name="nuevo_estado" id="nuevoEstadoInput">
+    <input type="hidden" name="liberar_fuente" value="1">
+    <input type="hidden" name="liberar_alim" value="1">
+</form>
+</div>
+
+<datalist id="dl_serial_fuente"></datalist>
+<datalist id="dl_serial_alim"></datalist>
+<datalist id="list_refs">
+    {% for r in ['SprayMaster','Tweco','Magnum','Binzel','Lisos','Original','1/0 usa','Bronce','Caucho Coldelca','4*8','1/4 negra','1/4 roja','1/4 verde','Miller','Lincoln','Esab','No. 2'] %}
+    <option value="{{ r }}">{% endfor %}
+</datalist>
+<datalist id="list_marcas">
+    {% for m in ['LINCOLN','MILLER','ESAB','HYPERTHERM','THERMAL ARC','POWER','ELITE','OERLIKON','HOBART','BOC','SPRYMASTER','VICTOR','CORMAC','KEMPI','GALAGAR','CONDOR','N/A'] %}
+    <option value="{{ m }}">{% endfor %}
+</datalist>
+<datalist id="list_modelos">
+    {% for m in ['CST280','SMASHWELD252','INVERTEC350PRO','DELTAWELD 452','BETAMIG 2510','MIGMASTER 250','MILLERmatic 252','Warrior 350i','OrigoFeed 300i','LN25 Pro','POWERMAX 105','N/A'] %}
+    <option value="{{ m }}">{% endfor %}
+</datalist>
+
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+<script>
+const signaturePad = new SignaturePad(document.getElementById('signature-pad'));
+function clearSignature() { signaturePad.clear(); }
+function saveSignature() {
+    if (!signaturePad.isEmpty()) document.getElementById('firma_b64').value = signaturePad.toDataURL();
+}
+
+const fuentesDisp  = {{ fuentes_json | tojson }};
+const alimsDisp    = {{ alim_json | tojson }};
+
+function poblarDatalist(dlId, items, serialKey, labelKey1, labelKey2) {
+    const dl = document.getElementById(dlId);
+    dl.innerHTML = "";
+    items.forEach(it => {
+        const opt = document.createElement('option');
+        opt.value = it[serialKey] || '';
+        opt.label = `${it[labelKey1]||''} ${it[labelKey2]||''}`.trim();
+        dl.appendChild(opt);
+    });
+}
+poblarDatalist('dl_serial_fuente', fuentesDisp, 'serial_e', 'marca_e', 'modelo_e');
+poblarDatalist('dl_serial_alim',   alimsDisp,   'serial_a', 'marca_a', 'modelo_a');
+
+function autocompletar(idSerial, idOculto, idMarca, idModelo, items, serialKey, marcaKey, modeloKey) {
+    document.getElementById(idSerial).addEventListener('input', function() {
+        const val = this.value.trim();
+        const match = items.find(it => it[serialKey] === val);
+        if (match) {
+            document.getElementById(idOculto).value = match.id;
+            document.getElementById(idMarca).value  = match[marcaKey] || '';
+            document.getElementById(idModelo).value = match[modeloKey] || '';
+            document.getElementById(idSerial).classList.remove('is-invalid');
+            document.getElementById(idSerial).classList.add('is-valid');
+        } else {
+            document.getElementById(idOculto).value = '';
+            document.getElementById(idSerial).classList.remove('is-valid');
+        }
+    });
+}
+autocompletar('serial_principal', 'equipo_id', 'marca_principal', 'modelo_principal', fuentesDisp, 'serial_e', 'marca_e', 'modelo_e');
+autocompletar('serial_alimentador', 'alim_id', 'marca_alimentador', 'modelo_alimentador', alimsDisp, 'serial_a', 'marca_a', 'modelo_a');
+
+function abrirConfirmacion() {
+    const form = document.getElementById('form-alquiler');
+    const eid  = document.getElementById('equipo_id').value;
+    const aid  = document.getElementById('alim_id').value;
+    if (!eid && !aid) {
+        alert('Selecciona al menos una fuente o un alimentador disponible.');
+        return;
+    }
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+
+    document.getElementById('res_cliente').textContent = document.getElementById('campo_cliente').value;
+    document.getElementById('res_fecha').textContent   = document.getElementById('campo_fecha_salida').value;
+    document.getElementById('res_fuente').textContent  = eid ? document.getElementById('serial_principal').value   : 'Ninguna';
+    document.getElementById('res_alim').textContent    = aid ? document.getElementById('serial_alimentador').value : 'Ninguno';
+    document.getElementById('res_acc').textContent     = form.querySelectorAll('input[type="checkbox"]:checked').length + ' item(s)';
+    new bootstrap.Modal(document.getElementById('modalConfirmarAlquiler')).show();
+}
+
+function confirmarYEnviar() {
+    saveSignature();
+    document.getElementById('form-alquiler').submit();
+}
+
+function cambiarEstado(id, estado) {
+    if (!confirm(`¿Cambiar orden #${id} a estado "${estado}"?`)) return;
+    const f = document.getElementById('formEstado');
+    f.action = `/alquiler/${id}/estado`;
+    document.getElementById('nuevoEstadoInput').value = estado;
+    f.submit();
+}
+</script>
+{% endblock %}

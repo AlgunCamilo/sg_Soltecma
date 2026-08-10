@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Clientes</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Directorio de Clientes</h2>
+        <a href="/" class="btn btn-outline-secondary">Volver al Inventario</a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover shadow-sm">
+            <thead class="table-dark">
+                <tr>
+                    <th>Empresa / Nombre</th>
+                    <th>NIT / Cédula</th>
+                    <th>Teléfono</th>
+                    <th>Alquileres Activos</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cliente in clientes %}
+                <tr>
+                    <td class="fw-bold">{{ cliente.nombre_empresa }}</td>
+                    <td>{{ cliente.nit_cedula }}</td>
+                    <td>{{ cliente.telefono }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if cliente.equipos_activos > 0 else 'bg-secondary' }}">
+                            {{ cliente.equipos_activos }} equipos
+                        </span>
+                    </td>
+                    <td>
+                        <a href="/cliente/{{ cliente.id }}/historial" class="btn btn-sm btn-primary">Ver Historial Completo</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

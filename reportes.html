@@ -1,0 +1,294 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid mt-2">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="text-primary fw-bold mb-0"><i class="fas fa-chart-line me-2"></i>Dashboard de Reportes y Control</h4>
+        <a href="{{ url_for('reportes') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-sync-alt me-1"></i>Actualizar
+        </a>
+    </div>
+
+    <!-- KPIs -->
+    <div class="row mb-4 g-3">
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm border-0 text-center h-100">
+                <div class="card-body"><div class="text-muted small">Total Equipos</div>
+                <div class="fs-2 fw-bold">{{ total_equipos }}</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm border-0 text-center h-100 border-start border-warning border-4">
+                <div class="card-body"><div class="text-muted small">Fuentes</div>
+                <div class="fs-2 fw-bold text-warning">{{ total_fuentes }}</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm border-0 text-center h-100 border-start border-info border-4">
+                <div class="card-body"><div class="text-muted small">Alimentadores</div>
+                <div class="fs-2 fw-bold text-info">{{ total_alim }}</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm border-0 text-center h-100 border-start border-success border-4">
+                <div class="card-body"><div class="text-muted small">Disponibles</div>
+                <div class="fs-2 fw-bold text-success">{{ health_disponibles }}</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm border-0 text-center h-100 border-start border-primary border-4">
+                <div class="card-body"><div class="text-muted small">Alquilados</div>
+                <div class="fs-2 fw-bold text-primary">{{ health_alquilados }}</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm border-0 text-center h-100 border-start border-warning border-4">
+                <div class="card-body"><div class="text-muted small">En Taller</div>
+                <div class="fs-2 fw-bold text-warning">{{ mantenimiento_activo }}</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GRÁFICOS -->
+    <div class="row mb-4 g-3">
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-dark text-white">Distribución Inventario por Estado</div>
+                <div class="card-body"><canvas id="graficoInventario" height="200"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-dark text-white">Mantenimiento por Estado</div>
+                <div class="card-body"><canvas id="graficoMantenimiento" height="200"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-dark text-white">Alquileres por Mes (últimos 12)</div>
+                <div class="card-body"><canvas id="graficoAlqMes" height="200"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RANKINGS -->
+    <div class="row mb-4 g-3">
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-primary text-white"><i class="fas fa-trophy me-2"></i>Top 5 Equipos Más Alquilados</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0 align-middle">
+                        <thead class="table-light"><tr><th>Equipo</th><th>Serial</th><th class="text-end">Veces</th></tr></thead>
+                        <tbody>
+                            {% for eq in equipos_mas_alquilados %}
+                            <tr>
+                                <td>{{ eq.marca_e or eq.marca_a }} {{ eq.modelo_e or '' }}</td>
+                                <td><code>{{ eq.serial_e or eq.serial_a or '—' }}</code></td>
+                                <td class="text-end"><span class="badge bg-primary rounded-pill">{{ eq.veces }}</span></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="3" class="text-center text-muted py-3">Sin registros.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-primary text-white"><i class="fas fa-star me-2"></i>Top 5 Clientes Más Frecuentes</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0 align-middle">
+                        <thead class="table-light"><tr><th>Cliente</th><th class="text-end">Alquileres</th></tr></thead>
+                        <tbody>
+                            {% for c in clientes_frecuentes %}
+                            <tr>
+                                <td>{{ c.empresa_cliente or 'Sin especificar' }}</td>
+                                <td class="text-end"><span class="badge bg-primary rounded-pill">{{ c.total }}</span></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="2" class="text-center text-muted py-3">Sin registros.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="card shadow-sm border-primary mb-4">
+        <div class="card-header bg-light"><h5 class="mb-0 text-primary"><i class="fas fa-search me-2"></i>Filtrar por Equipo / Serial / Cliente</h5></div>
+        <div class="card-body bg-light">
+            <form method="GET" action="{{ url_for('reportes') }}" class="row g-2">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small">Equipo (Marca/Modelo)</label>
+                    <input type="text" name="filtro_equipo" class="form-control form-control-sm" value="{{ filtro_equipo }}" placeholder="Ej: LINCOLN">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small">Número de Serial</label>
+                    <input type="text" name="filtro_serial" class="form-control form-control-sm" value="{{ filtro_serial }}" placeholder="Número de serie...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small">Cliente</label>
+                    <input type="text" name="filtro_empresa" class="form-control form-control-sm" value="{{ filtro_empresa }}" placeholder="Empresa...">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <div class="btn-group w-100">
+                        <button type="submit" class="btn btn-sm btn-primary">Filtrar</button>
+                        <a href="{{ url_for('reportes') }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-eraser"></i></a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TABLAS DETALLE -->
+    <div class="row mb-4 g-3">
+        <div class="col-lg-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-success text-white"><i class="fas fa-warehouse me-2"></i>Equipos Disponibles</div>
+                <div class="table-responsive" style="max-height:320px;overflow-y:auto;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>Tipo</th><th>Equipo</th><th>Serial</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for eq in equipos_disponibles_lista %}
+                            <tr>
+                                <td>
+                                    {% if eq.tipo=='fuente' %}<span class="badge bg-warning text-dark">F</span>
+                                    {% elif eq.tipo=='alimentador' %}<span class="badge bg-info text-dark">A</span>
+                                    {% else %}<span class="badge bg-success">F+A</span>{% endif %}
+                                </td>
+                                <td class="small">{{ eq.marca_e or eq.marca_a }} {{ eq.modelo_e or eq.modelo_a or '' }}</td>
+                                <td><code class="small">{{ eq.serial_e or eq.serial_a or '—' }}</code></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="3" class="text-center text-muted py-3">Sin equipos disponibles.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-primary text-white"><i class="fas fa-truck-loading me-2"></i>Equipos Alquilados</div>
+                <div class="table-responsive" style="max-height:320px;overflow-y:auto;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>Empresa</th><th>Fuente S/N</th><th>Alim S/N</th><th>Estado</th><th>Salida</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for alq in detalle_alquileres %}
+                            <tr>
+                                <td class="fw-bold small">{{ alq.empresa_cliente }}</td>
+                                <td><code class="small text-danger">{{ alq.serial_e or '—' }}</code></td>
+                                <td><code class="small text-primary">{{ alq.serial_a or '—' }}</code></td>
+                                <td><span class="badge rounded-pill badge-estado-{{ alq.estado }}">{{ alq.estado }}</span></td>
+                                <td><small>{{ alq.fecha_salida or '—' }}</small></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center py-3 text-muted">Sin coincidencias.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-warning text-dark"><i class="fas fa-tools me-2"></i>En Mantenimiento (Taller)</div>
+                <div class="table-responsive" style="max-height:320px;overflow-y:auto;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>Empresa</th><th>S/N Equipo</th><th>Estado</th><th>Ingreso</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for m in detalle_mantenimiento %}
+                            <tr>
+                                <td class="small">{{ m.empresa_cliente or 'N/A' }}</td>
+                                <td><code class="small text-danger">{{ m.serial_e or m.serial_a or '—' }}</code></td>
+                                <td><span class="badge rounded-pill badge-estado-{{ m.estado }}">{{ m.estado }}</span></td>
+                                <td><small>{{ m.fecha_ingreso or '—' }}</small></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center py-3 text-muted">Sin coincidencias.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÚLTIMAS 10 ÓRDENES -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-dark text-white d-flex justify-content-between">
+            <span><i class="fas fa-history me-2"></i>Últimas 10 Órdenes de Alquiler</span>
+            <a href="/historial_alquileres" class="btn btn-sm btn-outline-light">Ver historial completo</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Orden</th><th>Cliente</th><th>Estado</th>
+                        <th>Fuente S/N</th><th>Alim S/N</th>
+                        <th>Salida</th><th>Ingreso</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alq in ultimos_alquileres %}
+                    <tr>
+                        <td class="fw-bold text-center">#{{ alq.id }}</td>
+                        <td>{{ alq.empresa_cliente }}</td>
+                        <td><span class="badge rounded-pill badge-estado-{{ alq.estado }}">{{ alq.estado }}</span></td>
+                        <td><code class="small text-danger">{{ alq.serial_e or '—' }}</code></td>
+                        <td><code class="small text-primary">{{ alq.serial_a or '—' }}</code></td>
+                        <td><small>{{ alq.fecha_salida or '—' }}</small></td>
+                        <td>
+                            {% if alq.fecha_ingreso %}<span class="badge bg-success">{{ alq.fecha_ingreso }}</span>
+                            {% else %}<small class="text-muted">Pendiente</small>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-3">Sin registros.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const datosInv    = {{ resumen_inventario | map(attribute='estado') | list | tojson }};
+const totalesInv  = {{ resumen_inventario | map(attribute='total')  | list | tojson }};
+const colInv = {'Disponible':'#198754','Alquilado':'#0d6efd','Revision':'#ffc107','Ingreso':'#20c997'};
+new Chart(document.getElementById('graficoInventario'),{
+    type:'doughnut',
+    data:{ labels:datosInv, datasets:[{ data:totalesInv, backgroundColor:datosInv.map(e=>colInv[e]||'#6c757d') }] },
+    options:{ responsive:true, plugins:{ legend:{ position:'bottom' } } }
+});
+
+const datosManto   = {{ resumen_mantenimiento | map(attribute='estado') | list | tojson }};
+const totalesManto = {{ resumen_mantenimiento | map(attribute='total')  | list | tojson }};
+const colManto = {'Ingreso':'#6c757d','Diagnostico':'#fd7e14','Reparacion':'#0dcaf0','Salida':'#198754'};
+new Chart(document.getElementById('graficoMantenimiento'),{
+    type:'bar',
+    data:{ labels:datosManto, datasets:[{ label:'Órdenes', data:totalesManto, backgroundColor:datosManto.map(e=>colManto[e]||'#6c757d') }] },
+    options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{stepSize:1}}} }
+});
+
+const meses    = {{ alq_por_mes | map(attribute='mes')   | list | reverse | list | tojson }};
+const valMeses = {{ alq_por_mes | map(attribute='total') | list | reverse | list | tojson }};
+new Chart(document.getElementById('graficoAlqMes'),{
+    type:'line',
+    data:{ labels:meses, datasets:[{ label:'Alquileres', data:valMeses,
+        borderColor:'#0d6efd', backgroundColor:'rgba(13,110,253,0.1)', fill:true, tension:0.3 }] },
+    options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{stepSize:1}}} }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Historial - {{ cliente.nombre_empresa }}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="container mt-4">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Inventario</a></li>
+        <li class="breadcrumb-item"><a href="/clientes">Clientes</a></li>
+        <li class="breadcrumb-item active">{{ cliente.nombre_empresa }}</li>
+      </ol>
+    </nav>
+
+    <div class="card mb-4 border-primary">
+        <div class="card-body">
+            <h3>{{ cliente.nombre_empresa }}</h3>
+            <p class="mb-1"><strong>NIT:</strong> {{ cliente.nit_cedula }} | <strong>Contacto:</strong> {{ cliente.telefono }}</p>
+        </div>
+    </div>
+
+    <h4>Registro de Equipos Alquilados</h4>
+    <table class="table table-bordered mt-3">
+        <thead class="table-light">
+            <tr>
+                <th>Fecha Salida</th>
+                <th>Equipo</th>
+                <th>Serial</th>
+                <th>Estado</th>
+                <th>Documentos</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for registro in historial %}
+            <tr>
+                <td>{{ registro.fecha_salida }}</td>
+                <td>{{ registro.marca_equipo }} {{ registro.modelo_equipo }}</td>
+                <td><code>{{ registro.serial_equipo }}</code></td>
+                <td>
+                    {% if registro.estado_alquiler == 'Activo' %}
+                        <span class="badge bg-warning text-dark">En su Poder</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Devuelto</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="/recibo_alquiler/{{ registro.id }}" class="btn btn-sm btn-outline-info">Ver Recibo de Salida</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

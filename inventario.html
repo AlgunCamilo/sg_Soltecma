@@ -1,0 +1,154 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid mt-2">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0"><i class="fas fa-warehouse me-2"></i>Inventario de Equipos</h4>
+        <span class="badge bg-primary">Activos SOLTECMA</span>
+    </div>
+
+    <!-- FORMULARIO REGISTRO -->
+    <div class="card shadow border-0 mb-4">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Registrar Equipo</h5>
+        </div>
+        <div class="card-body">
+            <form action="/inventario" method="POST" id="formInventario">
+                <div class="mb-3">
+                    <label class="fw-bold">Tipo de registro:</label>
+                    <div class="d-flex gap-3 mt-1">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="tipo" id="tipo_fuente" value="fuente" checked onchange="toggleTipo()">
+                            <label class="form-check-label" for="tipo_fuente"><i class="fas fa-plug text-warning"></i> Solo Fuente</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="tipo" id="tipo_alim" value="alimentador" onchange="toggleTipo()">
+                            <label class="form-check-label" for="tipo_alim"><i class="fas fa-microchip text-info"></i> Solo Alimentador</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="tipo" id="tipo_ambos" value="ambos" onchange="toggleTipo()">
+                            <label class="form-check-label" for="tipo_ambos"><i class="fas fa-link text-success"></i> Ambos (vinculados)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6 border-end" id="seccion_fuente">
+                        <h6 class="text-warning fw-bold"><i class="fas fa-plug"></i> FUENTE / SOLDADORA</h6>
+                        <input type="text" name="marca_e" class="form-control mb-2" placeholder="Marca" list="list_marcas">
+                        <input type="text" name="modelo_e" class="form-control mb-2" placeholder="Modelo" list="list_modelos">
+                        <input type="text" name="serial_e" id="serial_e_inv" class="form-control mb-2" placeholder="Serial (obligatorio para fuente)">
+                    </div>
+                    <div class="col-md-6" id="seccion_alim">
+                        <h6 class="text-info fw-bold"><i class="fas fa-microchip"></i> ALIMENTADOR</h6>
+                        <input type="text" name="marca_a" class="form-control mb-2" placeholder="Marca Alimentador" list="list_marcas">
+                        <input type="text" name="modelo_a" class="form-control mb-2" placeholder="Modelo Alimentador" list="list_modelos">
+                        <input type="text" name="serial_a" id="serial_a_inv" class="form-control mb-2" placeholder="Serial Alimentador (obligatorio)">
+                    </div>
+                </div>
+                <div class="text-end mt-3">
+                    <button type="submit" class="btn btn-dark px-5"><i class="fas fa-save me-1"></i> Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="d-flex gap-2 mb-3 align-items-center flex-wrap">
+        <form method="GET" action="/inventario" class="d-flex gap-2 flex-wrap align-items-center">
+            <select name="filtro" class="form-select form-select-sm" style="width:160px;" onchange="this.form.submit()">
+                <option value="todos" {% if filtro=='todos' %}selected{% endif %}>Todos los tipos</option>
+                <option value="fuente" {% if filtro=='fuente' %}selected{% endif %}>Solo Fuentes</option>
+                <option value="alimentador" {% if filtro=='alimentador' %}selected{% endif %}>Solo Alimentadores</option>
+                <option value="ambos" {% if filtro=='ambos' %}selected{% endif %}>Vinculados</option>
+            </select>
+            <input type="text" name="q" class="form-control form-control-sm" style="width:220px;"
+                placeholder="Buscar serial o marca..." value="{{ q }}">
+            <button class="btn btn-sm btn-outline-secondary"><i class="fas fa-search"></i></button>
+        </form>
+    </div>
+
+    <!-- TABLA -->
+    <div class="card shadow border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Tipo</th>
+                            <th>Fuente / Serial</th>
+                            <th>Alimentador / Serial</th>
+                            <th class="text-center">Estado</th>
+                            <th>Registro</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eq in equipos %}
+                        <tr>
+                            <td><small class="text-muted">#{{ eq.id }}</small></td>
+                            <td>
+                                {% if eq.tipo == 'fuente' %}
+                                <span class="badge bg-warning text-dark"><i class="fas fa-plug me-1"></i>Fuente</span>
+                                {% elif eq.tipo == 'alimentador' %}
+                                <span class="badge bg-info text-dark"><i class="fas fa-microchip me-1"></i>Alimentador</span>
+                                {% else %}
+                                <span class="badge bg-success"><i class="fas fa-link me-1"></i>Ambos</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if eq.serial_e %}
+                                <strong>{{ eq.marca_e }} {{ eq.modelo_e }}</strong><br>
+                                <small class="text-muted">S/N: <code>{{ eq.serial_e }}</code></small>
+                                {% else %}<span class="text-muted small">N/A</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if eq.serial_a %}
+                                <strong>{{ eq.marca_a }} {{ eq.modelo_a }}</strong><br>
+                                <small class="text-muted">S/N: <code>{{ eq.serial_a }}</code></small>
+                                {% else %}<span class="text-muted small">N/A</span>{% endif %}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge rounded-pill badge-estado-{{ eq.estado }} px-3">{{ eq.estado }}</span>
+                            </td>
+                            <td><small class="text-muted">{{ eq.fecha_registro or '—' }}</small></td>
+                            <td class="text-center">
+                                <a href="/inventario/{{ eq.id }}/editar"
+                                   class="btn btn-sm btn-outline-warning"
+                                   title="Editar marca, modelo o serial">
+                                    <i class="fas fa-edit me-1"></i>Editar
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="text-center py-4 text-muted">No hay equipos registrados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<datalist id="list_marcas">
+{% for m in ['LINCOLN','MILLER','ESAB','HYPERTHERM','THERMAL ARC','POWER','ELITE','OERLIKON','HOBART','BOC','SPRYMASTER','VICTOR','CORMAC','KEMPI','GALAGAR','CONDOR','N/A'] %}
+<option value="{{ m }}">{% endfor %}
+</datalist>
+<datalist id="list_modelos">
+{% for m in ['CST280','SMASHWELD252','INVERTEC350PRO','DELTAWELD 452','BETAMIG 2510','MIGMASTER 250','MILLERmatic 252','Warrior 350i','OrigoFeed 300i','LN25 Pro','POWERMAX 105','POWERMAX 65','XMT350','XMT450','Powertec505s','N/A'] %}
+<option value="{{ m }}">{% endfor %}
+</datalist>
+
+<script>
+function toggleTipo() {
+    const tipo = document.querySelector('input[name="tipo"]:checked').value;
+    const sf = document.getElementById('seccion_fuente');
+    const sa = document.getElementById('seccion_alim');
+    const se = document.getElementById('serial_e_inv');
+    const saa = document.getElementById('serial_a_inv');
+    if (tipo === 'fuente')      { sf.style.opacity='1'; sa.style.opacity='.3'; se.required=true;  saa.required=false; }
+    else if (tipo === 'alimentador') { sf.style.opacity='.3'; sa.style.opacity='1'; se.required=false; saa.required=true;  }
+    else                        { sf.style.opacity='1'; sa.style.opacity='1'; se.required=true;  saa.required=true;  }
+}
+toggleTipo();
+</script>
+{% endblock %}

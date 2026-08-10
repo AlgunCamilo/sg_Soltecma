@@ -1,0 +1,300 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid mt-2">
+<form action="/mantenimiento" method="POST" id="mantoForm">
+<div class="row g-3">
+    <!-- PANEL IZQUIERDO -->
+    <div class="col-lg-4">
+        <div class="card shadow mb-3 border-0">
+            <div class="card-header bg-warning text-dark py-2">
+                <h5 class="mb-0 fw-bold"><i class="fas fa-tools me-1"></i> Entrada a Taller</h5>
+            </div>
+            <div class="card-body">
+                <h6 class="fw-bold text-warning border-bottom pb-1 mb-2"><i class="fas fa-plug me-1"></i>SOLDADORA</h6>
+                <input type="text" name="marca_e"  id="marca_e"  list="list_marcas"  class="form-control form-control-sm mb-2" placeholder="Marca">
+                <input type="text" name="modelo_e" id="modelo_e" list="list_modelos" class="form-control form-control-sm mb-2" placeholder="Modelo">
+                <input type="text" name="serial_e" id="serial_e" class="form-control form-control-sm mb-2" placeholder="Serial Soldadora">
+
+                <h6 class="fw-bold text-info border-bottom pb-1 mb-2 mt-3"><i class="fas fa-microchip me-1"></i>ALIMENTADOR</h6>
+                <input type="text" name="marca_a"  id="marca_a"  list="list_marcas"  class="form-control form-control-sm mb-2" placeholder="Marca Alimentador">
+                <input type="text" name="modelo_a" id="modelo_a" list="list_modelos" class="form-control form-control-sm mb-2" placeholder="Modelo Alimentador">
+                <input type="text" name="serial_a" id="serial_a" class="form-control form-control-sm mb-2" placeholder="Serial Alimentador">
+
+                <h6 class="fw-bold text-primary border-bottom pb-1 mb-2 mt-3">SERVICIO</h6>
+                <input type="text" name="cliente" id="cliente_manto" class="form-control form-control-sm mb-2" placeholder="Cliente" required>
+                <label class="form-label small fw-bold mb-0">Fecha Ingreso:</label>
+                <input type="date" name="fecha_ingreso" id="fecha_ingreso_manto" class="form-control form-control-sm mb-2" required>
+                <textarea name="falla" id="falla_manto" class="form-control form-control-sm mb-2" rows="3" placeholder="Falla reportada" required></textarea>
+
+                <h6 class="fw-bold text-secondary border-bottom pb-1 mb-2">FIRMA</h6>
+                <div class="border rounded bg-light mb-1 text-center">
+                    <canvas id="signature-pad" width="280" height="100" style="touch-action:none;cursor:crosshair;max-width:100%;"></canvas>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger mb-3" onclick="clearSignature()">Borrar Firma</button>
+                <input type="hidden" name="firma_b64" id="firma_b64">
+
+                <button type="button" class="btn btn-warning w-100 btn-lg" onclick="abrirConfirmacionManto()">
+                    <i class="fas fa-save me-1"></i><strong>Abrir Orden de Servicio</strong>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHECKLIST -->
+    <div class="col-lg-8">
+        <div class="card shadow border-0 mb-3">
+            <div class="card-header bg-primary text-white py-2 d-flex justify-content-between">
+                <h5 class="mb-0 fw-bold"><i class="fas fa-list-check me-2"></i>Accesorios Recibidos</h5>
+                <small>Marque los presentes al ingresar</small>
+            </div>
+            <div class="card-body p-0" style="max-height:340px;overflow-y:auto;">
+                <table class="table table-sm table-hover align-middle mb-0 text-center">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th style="width:45px">✓</th>
+                            <th>Accesorio</th>
+                            <th style="width:70px">Cant.</th>
+                            <th>Referencia</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set accs = ['ANTORCHA','DIFUSOR','BOQUILLA','TOBERA','GUAYA','ANFENOL ANTORCHA',
+                        'RODILLOS ALIMENTADOR','PIÑONES','GUIAS ALAMBRES','CABLE MASA','PINZA MASA',
+                        'CLAVIJA ALIMENTADOR','CABLE ACOMETIDA','CLAVIJA FUENTE','MANGUERA GAS',
+                        'TERMINALES O CONECTOR','BORNES','REGULADOR ARGÓN','REGULADOR CO2','TUERCA PORTARROLLO',
+                        'ANFENOL ALIMENTADOR','BASE CON RUEDAS','PERILLAS','CABLE PORTAELECTRODO','PORTAELECTRODO','CABLE DE PODER'] %}
+                        {% for item in accs %}
+                        <tr>
+                            <td><input class="form-check-input" type="checkbox" name="acc_check_{{ loop.index }}" value="{{ item }}"></td>
+                            <td class="text-start"><span class="small fw-bold">{{ item }}</span></td>
+                            <td><input type="text" name="acc_cant_{{ loop.index }}" class="form-control form-control-sm" placeholder="0"></td>
+                            <td><input list="list_refs" name="acc_ref_{{ loop.index }}" class="form-control form-control-sm" placeholder="..."></td>
+                            <td>
+                                <select name="acc_estado_{{ loop.index }}" class="form-select form-select-sm">
+                                    <option>Bueno</option><option>Desgaste</option><option>Daño</option><option>Nuevo</option>
+                                </select>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</form>
+
+<!-- MODAL CONFIRMACIÓN MANTO -->
+<div class="modal fade" id="modalConfirmarManto" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header bg-warning text-dark">
+            <h5 class="modal-title"><i class="fas fa-tools me-2"></i>Confirmar Orden de Mantenimiento</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+            <table class="table table-sm table-borderless mb-0">
+                <tr><td class="text-muted">Cliente:</td><td class="fw-bold" id="m_res_cliente"></td></tr>
+                <tr><td class="text-muted">Fecha ingreso:</td><td class="fw-bold" id="m_res_fecha"></td></tr>
+                <tr><td class="text-muted">Soldadora:</td><td class="fw-bold" id="m_res_soldadora"></td></tr>
+                <tr><td class="text-muted">Alimentador:</td><td class="fw-bold" id="m_res_alim"></td></tr>
+                <tr><td class="text-muted">Falla:</td><td class="fw-bold" id="m_res_falla"></td></tr>
+                <tr><td class="text-muted">Accesorios:</td><td class="fw-bold" id="m_res_acc"></td></tr>
+            </table>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Revisar</button>
+            <button type="button" class="btn btn-warning" onclick="confirmarYEnviarManto()">
+                <i class="fas fa-check me-1"></i>Confirmar y Abrir Orden
+            </button>
+        </div>
+    </div></div>
+</div>
+
+<!-- TABLA ÓRDENES EN TALLER -->
+<div class="card shadow border-0 mt-2">
+    <div class="card-header bg-dark text-white py-2">
+        <h5 class="mb-0 fw-bold"><i class="fas fa-history me-2"></i>Gestión de Órdenes en Taller</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+        <table class="table align-middle mb-0 table-hover">
+            <thead class="table-dark text-center">
+                <tr>
+                    <th>ID</th>
+                    <th>Cliente</th>
+                    <th>Estado</th>
+                    <th>Soldadora / S/N</th>
+                    <th>Alimentador / S/N</th>
+                    <th>Ingreso</th>
+                    <th>Salida</th>
+                    <th>Acción Siguiente</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in servicios %}
+                {% set row_class = '' %}
+                {% if s.estado == 'Ingreso' %}{% set row_class = '' %}
+                {% elif s.estado == 'Diagnostico' %}{% set row_class = 'table-warning' %}
+                {% elif s.estado == 'Reparacion' %}{% set row_class = 'table-info' %}
+                {% elif s.estado == 'Salida' %}{% set row_class = 'table-light text-muted' %}
+                {% endif %}
+                <tr class="{{ row_class }}">
+                    <td class="text-center fw-bold">#{{ s.id }}</td>
+                    <td>{{ s.empresa_cliente }}</td>
+                    <td class="text-center">
+                        <span class="badge rounded-pill badge-estado-{{ s.estado }} px-3">{{ s.estado }}</span>
+                    </td>
+                    <td class="small">
+                        {{ s.marca_e or '—' }} {{ s.modelo_e or '' }}<br>
+                        <code class="text-danger">{{ s.serial_e or '—' }}</code>
+                    </td>
+                    <td class="small">
+                        {{ s.marca_a or '—' }} {{ s.modelo_a or '' }}<br>
+                        <code class="text-primary">{{ s.serial_a or '—' }}</code>
+                    </td>
+                    <td class="text-center"><small>{{ s.fecha_ingreso or '—' }}</small></td>
+                    <td class="text-center">
+                        {% if s.fecha_salida %}
+                        <span class="badge bg-success">{{ s.fecha_salida }}</span>
+                        {% else %}<small class="text-muted">Pendiente</small>{% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="d-flex gap-1 justify-content-center flex-wrap">
+                            <a href="/imprimir_mantenimiento/{{ s.id }}" target="_blank"
+                                class="btn btn-outline-dark btn-sm" title="Ver Orden">
+                                <i class="fas fa-print"></i>
+                            </a>
+
+                            {% if s.estado == 'Ingreso' %}
+                            <form action="/mantenimiento/{{ s.id }}/estado" method="POST" class="d-inline">
+                                <input type="hidden" name="nuevo_estado" value="Diagnostico">
+                                <button type="submit" class="btn btn-warning btn-sm">
+                                    <i class="fas fa-microscope me-1"></i>Diagnosticar
+                                </button>
+                            </form>
+
+                            {% elif s.estado == 'Diagnostico' %}
+                            <button type="button" class="btn btn-info btn-sm" data-bs-toggle="modal"
+                                data-bs-target="#modalRepuestos{{ s.id }}">
+                                <i class="fas fa-cart-plus me-1"></i>Repuestos
+                            </button>
+                            <!-- MODAL REPUESTOS -->
+                            <div class="modal fade" id="modalRepuestos{{ s.id }}" tabindex="-1">
+                                <div class="modal-dialog"><div class="modal-content text-start">
+                                    <form action="/cargar_repuestos/{{ s.id }}" method="POST">
+                                        <div class="modal-header bg-info text-white">
+                                            <h5 class="modal-title">Repuestos — Orden #{{ s.id }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p class="mb-1"><strong>Cliente:</strong> {{ s.empresa_cliente }}</p>
+                                            <p class="mb-3 small text-muted">Indica los repuestos para pasar a Reparación.</p>
+                                            <textarea name="repuestos_instalados" class="form-control" rows="4"
+                                                placeholder="Ej: 1 Tarjeta de control, 2 Bornes..." required></textarea>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" class="btn btn-primary">Guardar y pasar a Reparación</button>
+                                        </div>
+                                    </form>
+                                </div></div>
+                            </div>
+
+                            {% elif s.estado == 'Reparacion' %}
+                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                                data-bs-target="#modalSalida{{ s.id }}">
+                                <i class="fas fa-truck-loading me-1"></i>Dar Salida
+                            </button>
+                            <!-- MODAL SALIDA CON FECHA -->
+                            <div class="modal fade" id="modalSalida{{ s.id }}" tabindex="-1">
+                                <div class="modal-dialog"><div class="modal-content text-start">
+                                    <form action="/mantenimiento/{{ s.id }}/estado" method="POST">
+                                        <input type="hidden" name="nuevo_estado" value="Salida">
+                                        <div class="modal-header bg-primary text-white">
+                                            <h5 class="modal-title">Dar Salida — Orden #{{ s.id }}</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p class="mb-1"><strong>Cliente:</strong> {{ s.empresa_cliente }}</p>
+                                            <label class="fw-bold mt-2">Fecha de Salida:</label>
+                                            <input type="date" name="fecha_salida" class="form-control"
+                                                value="{{ now_date }}" required>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" class="btn btn-primary"><i class="fas fa-check me-1"></i>Confirmar Salida</button>
+                                        </div>
+                                    </form>
+                                </div></div>
+                            </div>
+
+                            {% elif s.estado == 'Salida' %}
+                            <span class="badge bg-success">Entregado</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">No hay órdenes registradas.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+</div>
+
+<datalist id="list_marcas">
+{% for m in ['LINCOLN','MILLER','ESAB','HYPERTHERM','THERMAL ARC','POWER','ELITE','OERLIKON','HOBART','BOC','SPRYMASTER','VICTOR','CORMAC','KEMPI','GALAGAR','CONDOR','N/A'] %}
+<option value="{{ m }}">{% endfor %}
+</datalist>
+<datalist id="list_modelos">
+{% for m in ['CST280','SMASHWELD252','INVERTEC350PRO','DELTAWELD 452','BETAMIG 2510','MIGMASTER 250','MILLERmatic 252','Warrior 350i','OrigoFeed 300i','LN25 Pro','POWERMAX 105','N/A'] %}
+<option value="{{ m }}">{% endfor %}
+</datalist>
+<datalist id="list_refs">
+{% for r in ['SprayMaster','Tweco','Magnum','Binzel','Lisos','Original','1/0 usa','Bronce','Caucho Coldelca','4*8','1/4 negra','1/4 roja','Miller','Lincoln','Esab'] %}
+<option value="{{ r }}">{% endfor %}
+</datalist>
+
+<script>
+const canvas = document.getElementById('signature-pad');
+const ctx = canvas.getContext('2d');
+let drawing = false; ctx.strokeStyle="#000"; ctx.lineWidth=2; ctx.lineJoin="round"; ctx.lineCap="round";
+canvas.addEventListener('mousedown', e=>{ drawing=true; draw(e); });
+canvas.addEventListener('mousemove', draw);
+canvas.addEventListener('mouseup', ()=>{ drawing=false; ctx.beginPath(); });
+canvas.addEventListener('touchstart', e=>{ e.preventDefault(); drawing=true; draw(e); },{passive:false});
+canvas.addEventListener('touchmove',  e=>{ e.preventDefault(); draw(e); },{passive:false});
+canvas.addEventListener('touchend',   ()=>{ drawing=false; ctx.beginPath(); });
+function draw(e){
+    if(!drawing) return;
+    const rect=canvas.getBoundingClientRect();
+    const x=(e.clientX||e.touches[0].clientX)-rect.left;
+    const y=(e.clientY||e.touches[0].clientY)-rect.top;
+    ctx.lineTo(x,y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x,y);
+}
+function clearSignature(){ ctx.clearRect(0,0,canvas.width,canvas.height); document.getElementById('firma_b64').value=''; }
+function saveSignature(){
+    const blank=document.createElement('canvas'); blank.width=canvas.width; blank.height=canvas.height;
+    if(canvas.toDataURL()!==blank.toDataURL()) document.getElementById('firma_b64').value=canvas.toDataURL();
+}
+function abrirConfirmacionManto(){
+    const form=document.getElementById('mantoForm');
+    const sE=document.getElementById('serial_e').value.trim();
+    const sA=document.getElementById('serial_a').value.trim();
+    if(!sE&&!sA){ alert('Registra al menos un Serial.'); return; }
+    if(!form.checkValidity()){ form.reportValidity(); return; }
+    document.getElementById('m_res_cliente').textContent=document.getElementById('cliente_manto').value;
+    document.getElementById('m_res_fecha').textContent=document.getElementById('fecha_ingreso_manto').value;
+    document.getElementById('m_res_soldadora').textContent=sE?`${document.getElementById('marca_e').value} ${document.getElementById('modelo_e').value} (S/N: ${sE})`:'No registrada';
+    document.getElementById('m_res_alim').textContent=sA?`${document.getElementById('marca_a').value} (S/N: ${sA})`:'No registrado';
+    const falla=document.getElementById('falla_manto').value;
+    document.getElementById('m_res_falla').textContent=falla.length>100?falla.slice(0,100)+'…':falla;
+    document.getElementById('m_res_acc').textContent=form.querySelectorAll('input[type="checkbox"]:checked').length+' item(s)';
+    new bootstrap.Modal(document.getElementById('modalConfirmarManto')).show();
+}
+function confirmarYEnviarManto(){ saveSignature(); document.getElementById('mantoForm').submit(); }
+</script>
+{% endblock %}
